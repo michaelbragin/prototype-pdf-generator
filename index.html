@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Übungsbau · Deutsch Leicht</title>
+  <meta name="theme-color" content="#FAF7F1" />
+
+  <link rel="preconnect" href="https://rsms.me/" />
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- =========================================================
+       EDITOR (left pane on desktop, hidden on print)
+       ========================================================= -->
+  <aside class="editor" id="editor">
+    <header class="editor-head">
+      <div class="editor-brand">
+        <img src="assets/logo.svg" width="32" height="32" alt="" />
+        <div>
+          <div class="editor-brand-name">Übungsbau</div>
+          <div class="editor-brand-sub">Deutsch Leicht · Tool</div>
+        </div>
+      </div>
+      <p class="editor-lede">
+        Вставьте список слов. AI напишет упражнение в стиле Миши.
+        Скачайте готовый PDF.
+      </p>
+    </header>
+
+    <div class="editor-body">
+      <label class="field">
+        <span class="field-label">Заголовок урока</span>
+        <input type="text" id="input-title" placeholder="8 Folge. Good bye, Lenin!" />
+      </label>
+
+      <label class="field">
+        <span class="field-label">Quizlet (опционально)</span>
+        <input type="url" id="input-quizlet" placeholder="https://quizlet.com/..." />
+      </label>
+
+      <label class="field">
+        <span class="field-label">Словарь</span>
+        <span class="field-hint">Одно слово на строку. Формат: <code>немецкое — русское</code> или <code>немецкое - русское</code>.</span>
+        <textarea id="input-vocab" rows="14" spellcheck="false" placeholder="erfüllen — выполнять
+einen Plan erfüllen — выполнить план
+übererfüllen — перевыполнить
+..."></textarea>
+      </label>
+
+      <details class="field-collapse" id="api-block">
+        <summary>
+          <span>Anthropic API-Key</span>
+          <span class="field-collapse-meta" id="api-status">Demo-Modus</span>
+        </summary>
+        <div class="field-collapse-body">
+          <input type="password" id="input-apikey" placeholder="sk-ant-..." autocomplete="off" />
+          <p class="field-hint">
+            Без ключа упражнение генерируется из встроенного примера (8 Folge. Good bye, Lenin!).
+            С ключом — каждое новое слово получает индивидуальное определение в голосе Миши.
+            Ключ хранится только в этом браузере (localStorage).
+          </p>
+        </div>
+      </details>
+
+      <div class="editor-actions">
+        <button type="button" class="btn btn-primary" id="btn-generate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          </svg>
+          <span id="btn-generate-label">Übung generieren</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          PDF herunterladen
+        </button>
+      </div>
+
+      <div class="editor-status" id="editor-status" hidden></div>
+    </div>
+
+    <footer class="editor-foot">
+      <span>Deutsch Leicht · Übungsbau · Prototyp</span>
+      <span>by Digital Movement</span>
+    </footer>
+  </aside>
+
+  <!-- =========================================================
+       PREVIEW (A4 doc)
+       ========================================================= -->
+  <main class="canvas" id="canvas">
+    <div class="canvas-toolbar">
+      <div class="canvas-toolbar-info">
+        <span class="dot"></span>
+        <span id="page-count">1 страница</span>
+      </div>
+      <div class="canvas-toolbar-zoom">A4 · 210 × 297&nbsp;mm</div>
+    </div>
+
+    <article class="doc" id="doc">
+
+      <!-- PAGE 1 — cover + vocab -->
+      <section class="page" data-page="cover">
+        <header class="doc-head">
+          <div class="doc-head-brand">
+            <img src="assets/logo.svg" width="22" height="22" alt="" />
+            <span>Deutsch Leicht</span>
+          </div>
+          <div class="doc-head-meta">
+            <span class="doc-head-eyebrow">Wortschatzübung</span>
+          </div>
+        </header>
+
+        <div class="doc-cover">
+          <div class="doc-cover-eyebrow" id="doc-eyebrow">Lektion</div>
+          <h1 class="doc-cover-title" id="doc-title">8 Folge. Good bye, Lenin!</h1>
+        </div>
+
+        <section class="doc-section">
+          <div class="doc-section-head">
+            <h2 class="doc-section-title">Wortschatz</h2>
+            <span class="doc-section-count" id="vocab-count">19 Wörter</span>
+          </div>
+          <ol class="vocab-list" id="vocab-list"></ol>
+        </section>
+
+        <section class="doc-callout" id="quizlet-callout">
+          <div class="doc-callout-label">Карточки Quizlet</div>
+          <div class="doc-callout-link" id="quizlet-link">—</div>
+        </section>
+
+        <footer class="doc-foot">
+          <span>mischadergrosse.de</span>
+          <span class="doc-foot-page">1</span>
+        </footer>
+      </section>
+
+      <!-- PAGE 2+ — exercise -->
+      <section class="page" data-page="exercise">
+        <header class="doc-head">
+          <div class="doc-head-brand">
+            <img src="assets/logo.svg" width="22" height="22" alt="" />
+            <span>Deutsch Leicht</span>
+          </div>
+          <div class="doc-head-meta">
+            <span class="doc-head-eyebrow">Wortschatzübung</span>
+            <span class="doc-head-lesson" id="doc-head-lesson">8 Folge. Good bye, Lenin!</span>
+          </div>
+        </header>
+
+        <section class="doc-section">
+          <div class="doc-section-head">
+            <h2 class="doc-section-title">Übung · Заполните пропуски словами из списка</h2>
+          </div>
+          <ol class="exercise-list" id="exercise-list"></ol>
+        </section>
+
+        <footer class="doc-foot">
+          <span>mischadergrosse.de</span>
+          <span class="doc-foot-page">2</span>
+        </footer>
+      </section>
+
+      <!-- LAST PAGE — answer key -->
+      <section class="page" data-page="answers">
+        <header class="doc-head">
+          <div class="doc-head-brand">
+            <img src="assets/logo.svg" width="22" height="22" alt="" />
+            <span>Deutsch Leicht</span>
+          </div>
+          <div class="doc-head-meta">
+            <span class="doc-head-eyebrow">Ответы</span>
+            <span class="doc-head-lesson" id="doc-head-lesson-2">8 Folge. Good bye, Lenin!</span>
+          </div>
+        </header>
+
+        <section class="doc-section">
+          <div class="doc-section-head">
+            <h2 class="doc-section-title">Ответы</h2>
+            <span class="doc-section-count">Schlüssel</span>
+          </div>
+          <div class="answers-grid" id="answers-grid"></div>
+        </section>
+
+        <footer class="doc-foot">
+          <span>mischadergrosse.de</span>
+          <span class="doc-foot-page">3</span>
+        </footer>
+      </section>
+
+    </article>
+  </main>
+
+  <script src="sample-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
