@@ -566,6 +566,79 @@ body {
 ::selection { background: var(--accent); color: var(--paper); }
 
 /* ============================================================
+   MOBILE TABS — bottom nav bar
+   ============================================================ */
+.mobile-tabs { display: none; }
+
+@media (max-width: 768px) {
+  body {
+    display: block;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-tabs {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--paper);
+    border-top: 1px solid var(--border);
+    z-index: 200;
+  }
+  .mobile-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 4px;
+    transition: color 160ms var(--ease-out);
+    min-height: 44px;
+  }
+  .mobile-tab svg { width: 20px; height: 20px; }
+  .mobile-tab.is-active { color: var(--accent); }
+
+  /* Show only one pane at a time */
+  body[data-tab="preview"] .editor { display: none; }
+  body[data-tab="editor"] .canvas { display: none; }
+
+  /* Editor: unpin from viewport on mobile */
+  .editor {
+    position: static;
+    height: auto;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .editor-head { padding: 20px 20px 16px; }
+  .editor-body { padding: 16px 20px 20px; }
+  .editor-foot { padding: 12px 20px; }
+
+  /* Full-width buttons with comfortable tap targets */
+  .editor-actions { flex-direction: column; }
+  .btn { width: 100%; padding: 14px 16px; }
+
+  /* Canvas */
+  .canvas { padding: 20px 12px 32px; min-height: 0; }
+  .canvas-toolbar { margin-bottom: 12px; }
+
+  /* Smaller cover title */
+  .doc-cover-title { font-size: 28px; }
+
+  /* Shorter textarea */
+  .field textarea { min-height: 140px; }
+}
+
+/* ============================================================
    PRINT — hide UI, show only the doc, true A4
    ============================================================ */
 @media print {

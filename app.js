@@ -260,6 +260,13 @@ Erzeuge GENAU EINEN Eintrag pro übergebenem Vokabel. Reihenfolge identisch zur 
         }
       }
       renderAll();
+      // On mobile, jump to preview after generating
+      if (window.innerWidth <= 768) {
+        document.body.dataset.tab = 'preview';
+        document.querySelectorAll('.mobile-tab').forEach(t => {
+          t.classList.toggle('is-active', t.dataset.tab === 'preview');
+        });
+      }
     } catch (err) {
       console.error(err);
       setStatus(`Ошибка генерации: ${err.message}`, 'error');
@@ -328,6 +335,17 @@ Erzeuge GENAU EINEN Eintrag pro übergebenem Vokabel. Reihenfolge identisch zur 
       } else {
         cb.classList.add('is-empty');
       }
+    });
+
+    // Mobile tab switching
+    document.querySelectorAll('.mobile-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        document.body.dataset.tab = target;
+        document.querySelectorAll('.mobile-tab').forEach(t => {
+          t.classList.toggle('is-active', t.dataset.tab === target);
+        });
+      });
     });
 
     // Keyboard: Cmd/Ctrl+P to print (browsers do this anyway, but we make sure focus is right)
