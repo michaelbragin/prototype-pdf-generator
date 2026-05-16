@@ -209,6 +209,55 @@ Erzeuge GENAU EINEN Eintrag pro übergebenem Vokabel. Reihenfolge identisch zur 
   }
 
   /* ============================================================
+     GENERATION STEPS
+     ============================================================ */
+
+  const STEP_ICON = {
+    pending: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/></svg>`,
+    active:  `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6" stroke-dasharray="22 16" stroke-linecap="round"/></svg>`,
+    done:    `<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M5 8l2 2.5 4-4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    error:   `<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  };
+
+  function setStep(id, s) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.dataset.state = s;
+    el.querySelector('.gen-step-icon').innerHTML = STEP_ICON[s];
+  }
+
+  function showSteps() {
+    ['step-parse', 'step-ai', 'step-render'].forEach(id => setStep(id, 'pending'));
+    $('#gen-steps').hidden = false;
+  }
+
+  function tick() { return new Promise(r => setTimeout(r, 80)); }
+
+  /* ============================================================
+     SUCCESS MODAL
+     ============================================================ */
+
+  function showModal(exerciseCount, vocabCount) {
+    const source = state.apiKey ? 'Claude · Live' : 'Demo-Modus';
+    $('#modal-desc').textContent = `${exerciseCount} заданий · ${vocabCount} слов · ${source}`;
+    $('#modal-overlay').hidden = false;
+    document.body.classList.add('modal-open');
+  }
+
+  function hideModal() {
+    $('#modal-overlay').hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  function switchToPreviewOnMobile() {
+    if (window.innerWidth > 768) return;
+    document.body.dataset.tab = 'preview';
+    document.querySelectorAll('.mobile-tab').forEach(t => {
+      t.classList.toggle('is-active', t.dataset.tab === 'preview');
+    });
+  }
+
+  /* ============================================================
      MAIN — generate flow
      ============================================================ */
 
@@ -229,46 +278,50 @@ Erzeuge GENAU EINEN Eintrag pro übergebenem Vokabel. Reihenfolge identisch zur 
     const lbl = $('#btn-generate-label');
     btn.disabled = true;
     lbl.textContent = 'Generieren...';
+    setStatus('');
+    showSteps();
 
     try {
+      // Step 1 — parse
+      setStep('step-parse', 'active');
+      await tick();
+      setStep('step-parse', 'done');
+
+      // Step 2 — generate exercises
+      setStep('step-ai', 'active');
       if (state.apiKey) {
-        setStatus('Genero определения через Claude...', null);
         const items = await generateWithAI(state.vocab);
         state.exercise = items.map(it => ({
           prompt: String(it.prompt || ''),
           answer: String(it.answer || '')
         }));
-        setStatus(`Готово. Сгенерировано ${items.length} заданий в голосе Миши.`, 'success');
       } else {
-        // Demo mode: if input matches sample data, use the pre-baked exercise.
-        // Otherwise: build a simple "Ein Wort für 'X' ist: ___" template per vocab.
+        await tick();
         if (isSampleInput(state.vocab)) {
           state.title = SAMPLE_LESSON.title;
           state.quizletUrl = SAMPLE_LESSON.quizletUrl;
           state.vocab = SAMPLE_LESSON.vocab;
           state.exercise = SAMPLE_LESSON.exercise;
-          setStatus('Demo-Modus: загружен встроенный пример (8 Folge. Good bye, Lenin!).', 'success');
         } else {
-          // Custom vocab without API key — produce a clean bilingual placeholder
-          // so the user can see how their PDF will look, with a clear nudge to
-          // add an API key for Misha-voice generation.
           state.exercise = state.vocab.map(v => ({
             prompt: `(${escapeForDe(v.ru)}) → ___`,
             answer: stripArticle(v.de)
           }));
-          setStatus('Demo-Modus: вставлен простой шаблон-плейсхолдер. Добавьте Anthropic API-Key, чтобы получить упражнение в голосе Миши.', null);
         }
       }
+      setStep('step-ai', 'done');
+
+      // Step 3 — render PDF preview
+      setStep('step-render', 'active');
+      await tick();
       renderAll();
-      // On mobile, jump to preview after generating
-      if (window.innerWidth <= 768) {
-        document.body.dataset.tab = 'preview';
-        document.querySelectorAll('.mobile-tab').forEach(t => {
-          t.classList.toggle('is-active', t.dataset.tab === 'preview');
-        });
-      }
+      setStep('step-render', 'done');
+
+      showModal(state.exercise.length, state.vocab.length);
+
     } catch (err) {
       console.error(err);
+      setStep('step-ai', 'error');
       setStatus(`Ошибка генерации: ${err.message}`, 'error');
     } finally {
       btn.disabled = false;
@@ -311,6 +364,13 @@ Erzeuge GENAU EINEN Eintrag pro übergebenem Vokabel. Reihenfolge identisch zur 
     // Wire events
     $('#btn-generate').addEventListener('click', generate);
     $('#btn-download').addEventListener('click', () => window.print());
+
+    // Modal
+    $('#modal-download').addEventListener('click', () => { hideModal(); window.print(); });
+    $('#modal-close').addEventListener('click', () => { hideModal(); switchToPreviewOnMobile(); });
+    $('#modal-overlay').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) { hideModal(); switchToPreviewOnMobile(); }
+    });
 
     $('#input-apikey').addEventListener('change', (e) => {
       state.apiKey = e.target.value.trim();

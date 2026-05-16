@@ -82,6 +82,21 @@ einen Plan erfüllen — выполнить план
       </div>
 
       <div class="editor-status" id="editor-status" hidden></div>
+
+      <div class="gen-steps" id="gen-steps" hidden>
+        <div class="gen-step" id="step-parse" data-state="pending">
+          <span class="gen-step-icon"></span>
+          <span>Парсинг словаря</span>
+        </div>
+        <div class="gen-step" id="step-ai" data-state="pending">
+          <span class="gen-step-icon"></span>
+          <span>Генерация упражнений</span>
+        </div>
+        <div class="gen-step" id="step-render" data-state="pending">
+          <span class="gen-step-icon"></span>
+          <span>Сборка PDF</span>
+        </div>
+      </div>
     </div>
 
     <footer class="editor-foot">
@@ -195,6 +210,30 @@ einen Plan erfüllen — выполнить план
 
     </article>
   </main>
+
+  <!-- Success modal -->
+  <div class="modal-overlay" id="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12l5 5L20 7"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="modal-title" id="modal-title">PDF готов!</h2>
+        <p class="modal-desc" id="modal-desc"></p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="modal-download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          PDF herunterladen
+        </button>
+        <button class="btn btn-secondary" id="modal-close">Закрыть</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Mobile bottom tab bar -->
   <nav class="mobile-tabs" aria-label="Навигация">
